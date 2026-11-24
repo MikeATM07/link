@@ -110,7 +110,7 @@
 
     <div class="sep">follow me</div>
 
-    <a class="btn" href="https://www.instagram.com/1acey_xg" data-umami-event="click-instagram" rel="noopener nofollow"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>Instagram</a>
+    <a class="btn" href="https://www.instagram.com/1ac3y_xg/" data-umami-event="click-instagram" rel="noopener nofollow"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>Instagram</a>
 
     <a class="btn" href="https://x.com/xgoddesslacey?s=11" data-umami-event="click-x" rel="noopener nofollow"><svg class="i f" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>X</a>
 
@@ -147,9 +147,42 @@
     gate.hidden = false;
   }
   function closeGate(){ gate.hidden = true; }
-  function enter(){ window.location.href = OF_URL; }
+  function track(n){ try { if (window.umami) umami.track(n); } catch(e){} }
+  function showTip(){
+    gate.innerHTML =
+      '<div class="gate-box">' +
+        '<p class="gate-title">One quick step</p>' +
+        '<p class="gate-text">Tap <b>•••</b> then <b>Open in browser</b> to continue with your account.</p>' +
+        '<div class="gate-actions">' +
+          '<button class="gate-yes" onclick="location.href=OF_URL">Continue anyway</button>' +
+          '<button class="gate-no" onclick="closeGate()">Back</button>' +
+        '</div>' +
+      '</div>';
+  }
+  function enter(){
+    var ua = navigator.userAgent || '';
+    var inApp = /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Bytedance|Snapchat|Twitter/i.test(ua);
+    if (!inApp) { window.location.href = OF_URL; return; }
+    if (/Android/i.test(ua)) {
+      track('inapp-android');
+      window.location.href = 'intent://' + OF_URL.replace(/^https?:\/\//, '') +
+        '#Intent;scheme=https;S.browser_fallback_url=' + encodeURIComponent(OF_URL) + ';end';
+      return;
+    }
+    if (/iPhone|iPad|iPod/i.test(ua)) {
+      track('inapp-ios');
+      try { history.replaceState(null, '', '?go=1'); } catch(e){}
+      showTip();
+      return;
+    }
+    window.location.href = OF_URL;
+  }
   gate.addEventListener('click', function(e){ if (e.target === gate) closeGate(); });
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeGate(); });
+  /* Reopened in the real browser after the tip: go straight to OF */
+  if (/[?&]go=1/.test(location.search) && !/Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Bytedance|Snapchat|Twitter/i.test(navigator.userAgent || '')) {
+    window.location.replace(OF_URL);
+  }
 </script>
 </body>
 </html>
