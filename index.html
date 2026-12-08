@@ -137,8 +137,10 @@
   var OF_URL = 'https://onlyfans.com/lacey_gp';
   var gate = document.getElementById('gate');
   var built = false;
+  var IN_APP = /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Bytedance|Snapchat|Twitter/i.test(navigator.userAgent || '');
   function openGate(e){
     e.preventDefault();
+    if (IN_APP) { track('click-onlyfans'); enter(); return; }
     if (!built) {
       gate.innerHTML =
         '<div class="gate-box">' +
@@ -155,21 +157,31 @@
   }
   function closeGate(){ gate.hidden = true; }
   function track(n){ try { if (window.umami) umami.track(n); } catch(e){} }
-  function showTip(){
+  var retryTimer;
+  function showRetry(){
     gate.innerHTML =
       '<div class="gate-box">' +
-        '<p class="gate-title">One quick step</p>' +
-        '<p class="gate-text">Tap <b>•••</b> then <b>Open in browser</b> to continue with your account.</p>' +
+        '<p class="gate-title">One last step</p>' +
+        '<p class="gate-text">Open it in your browser to continue with your account.</p>' +
         '<div class="gate-actions">' +
-          '<button class="gate-yes" onclick="location.href=OF_URL">Continue anyway</button>' +
-          '<button class="gate-no" onclick="closeGate()">Back</button>' +
+          '<button class="gate-yes" onclick="enter()">Open</button>' +
         '</div>' +
+        '<p id="gate-skip" style="display:none;margin-top:16px;font-size:12px;opacity:.55"><a href="#" onclick="location.href=OF_URL;return false" style="color:inherit">Can&#39;t open it? Continue here</a></p>' +
       '</div>';
+    gate.hidden = false;
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(function(){ var s = document.getElementById('gate-skip'); if (s) s.style.display = 'block'; }, 8000);
   }
   function enter(){
     var ua = navigator.userAgent || '';
     var inApp = /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Bytedance|Snapchat|Twitter/i.test(ua);
     if (!inApp) { window.location.href = OF_URL; return; }
+    if (/Instagram/i.test(ua)) {
+      track('inapp-instagram');
+      window.location.href = 'instagram://extbrowser/?url=' + encodeURIComponent(OF_URL);
+      setTimeout(showRetry, 1500);
+      return;
+    }
     if (/Android/i.test(ua)) {
       track('inapp-android');
       window.location.href = 'intent://' + OF_URL.replace(/^https?:\/\//, '') +
@@ -178,8 +190,8 @@
     }
     if (/iPhone|iPad|iPod/i.test(ua)) {
       track('inapp-ios');
-      try { history.replaceState(null, '', '?go=1'); } catch(e){}
-      showTip();
+      window.location.href = 'x-safari-' + OF_URL;
+      setTimeout(showRetry, 1500);
       return;
     }
     window.location.href = OF_URL;
